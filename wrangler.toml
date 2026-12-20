@@ -1,5 +1,8 @@
-name = "nexa-top-portfolio"
+name = "nexa-profile-web"
 compatibility_date = "2025-02-01"
+
+[build]
+command = "npm run build"
 
 [assets]
 directory = "./dist"
