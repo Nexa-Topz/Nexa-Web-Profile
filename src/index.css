@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --pt-bg: #050814;
+  --pt-surface: #0b1224;
+  --pt-text: #f1f5f9;
+  --pt-muted: #94a3b8;
+  --pt-border: #1c2b4a;
+  --pt-accent: #00e5ff;
+  --pt-accent-2: #8b5cf6;
+  --pt-accent-text: #04101a;
+  --pt-font-display: 'Outfit', sans-serif;
+  --pt-font-body: 'Plus Jakarta Sans', sans-serif;
+  --pt-font-mono: 'JetBrains Mono', monospace;
+  --pt-radius-card: 14px;
+  --pt-radius-btn: 9px;
+  --pt-marquee-duration: 28s;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--pt-bg);
+    color: var(--pt-text);
+    font-family: var(--pt-font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--pt-bg);
+    color: var(--pt-text);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--pt-font-display);
+  }
+
+  .font-mono-data {
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pt-canvas {
+  background-color: var(--pt-bg);
+  color: var(--pt-text);
+  min-height: 100vh;
+}
+
+/* Solid/semi-opaque RGBA surface (no backdrop-filter over WebGL for fast rendering on mobile & software GL) */
+.pt-surface {
+  background-color: color-mix(in srgb, var(--pt-surface) 86%, transparent);
+  border-color: var(--pt-border);
+}
+
+.pt-surface-solid {
+  background-color: var(--pt-surface);
+  border-color: var(--pt-border);
+}
+
+.pt-surface-nav {
+  background-color: color-mix(in srgb, var(--pt-bg) 90%, transparent);
+  border-color: var(--pt-border);
+}
+
+.pt-text-muted {
+  color: var(--pt-muted);
+}
+
+.pt-border {
+  border-color: var(--pt-border);
+}
+
+.pt-neon-card {
+  background-color: color-mix(in srgb, var(--pt-surface) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pt-border) 90%, transparent);
+  border-radius: var(--pt-radius-card);
+  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.72);
+  transition: border-color 180ms ease, box-shadow 220ms ease;
+}
+
+.pt-neon-card:hover {
+  border-color: color-mix(in srgb, var(--pt-accent) 55%, var(--pt-border));
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.8),
+    0 0 28px -14px color-mix(in srgb, var(--pt-accent) 50%, transparent);
+}
+
+.pt-accent-btn {
+  background-color: var(--pt-accent);
+  color: var(--pt-accent-text);
+  border-radius: var(--pt-radius-btn);
+  box-shadow: 0 6px 24px -10px color-mix(in srgb, var(--pt-accent) 65%, transparent);
+}
+
+.pt-accent-gradient-text {
+  background: linear-gradient(120deg, var(--pt-text) 20%, var(--pt-accent) 70%, var(--pt-accent-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.pt-card-radius {
+  border-radius: var(--pt-radius-card);
+}
+
+.pt-btn-radius {
+  border-radius: var(--pt-radius-btn);
+}
+
+.pt-ambience-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--pt-border) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--pt-border) 35%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.pt-ambience-radial {
+  background-image: radial-gradient(
+    ellipse 70% 45% at 50% 0%,
+    color-mix(in srgb, var(--pt-accent) 16%, transparent),
+    transparent 75%
+  );
+}
+
+.pt-ambience-grain {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--pt-text) 9%, transparent) 0.75px,
+    transparent 0.75px
+  );
+  background-size: 18px 18px;
+}
+
+@keyframes pt-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.pt-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pt-marquee var(--pt-marquee-duration) linear infinite;
+}
+
+.pt-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes pt-hero-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.pt-hero-float {
+  animation: pt-hero-float 7s ease-in-out infinite;
+}
+
+@keyframes pt-hero-zoom {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+.pt-hero-zoom {
+  animation: pt-hero-zoom 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .pt-marquee-track,
+  .pt-hero-float,
+  .pt-hero-zoom {
+    animation: none !important;
+  }
+}
