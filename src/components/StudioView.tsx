@@ -140,8 +140,10 @@ export function StudioView({
       .then((s) => {
         if (active) setAuthStatus(s);
       })
-      .catch(() => {
-        if (active) setAuthError('Unable to reach server.');
+      .catch((err) => {
+        if (active) {
+          setAuthError(err instanceof Error ? err.message : 'Unable to reach server.');
+        }
       })
       .finally(() => {
         if (active) setStatusLoading(false);

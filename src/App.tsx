@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PortfolioView } from './components/PortfolioView.tsx';
 import { StudioView } from './components/StudioView.tsx';
 import { DEFAULT_PORTFOLIO_CONFIG } from './data/defaults.ts';
-import { checkSecretPath, fetchPortfolio } from './lib/api.ts';
+import { checkSecretPath, fetchPortfolio, isValidPortfolioConfig } from './lib/api.ts';
 import { applyPortfolioTheme } from './lib/theme.ts';
 import type { PortfolioConfig, PortfolioPage } from './types/portfolio.ts';
 
@@ -25,20 +25,22 @@ export default function App() {
   const activeConfig = route === 'studio' || route === 'preview' ? draftConfig : savedConfig;
 
   useEffect(() => {
-    applyPortfolioTheme(activeConfig);
+    if (isValidPortfolioConfig(activeConfig)) {
+      applyPortfolioTheme(activeConfig);
+    }
   }, [activeConfig]);
 
-  // Load persisted portfolio data from backend / MongoDB
+  // Load persisted portfolio data from backend / MongoDB (falls back to bundled defaults on static hosts)
   useEffect(() => {
     let active = true;
     fetchPortfolio()
       .then((data) => {
-        if (!active) return;
+        if (!active || !isValidPortfolioConfig(data)) return;
         setSavedConfig(data);
         setDraftConfig(data);
       })
       .catch(() => {
-        // Keep initial configuration if server is momentarily unavailable
+        // Keep initial configuration if backend API is unavailable
       });
     return () => {
       active = false;

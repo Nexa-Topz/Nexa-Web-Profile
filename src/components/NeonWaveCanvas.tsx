@@ -64,11 +64,12 @@ const WAVE_FRAGMENT_SHADER = /* glsl */ `
     float crest = smoothstep(-0.7, 1.6, vElevation);
     vec3 waveColor = mix(uSecondary, uPrimary, crest);
 
-    // Crisp procedural neon coordinate grid lines
+    // Crisp procedural neon coordinate grid lines (WebGL1 & WebGL2 compatible)
     vec2 gridUv = vUv * vec2(36.0, 26.0);
-    vec2 grid = abs(fract(gridUv - 0.5) - 0.5) / max(fwidth(gridUv), vec2(0.001));
-    float line = 1.0 - min(min(grid.x, grid.y), 1.0);
-    float lineGlow = pow(clamp(line, 0.0, 1.0), 1.25);
+    vec2 gridDist = abs(fract(gridUv - 0.5) - 0.5);
+    float distScale = clamp(vDist * 0.0022, 0.018, 0.065);
+    float line = 1.0 - smoothstep(0.0, distScale, min(gridDist.x, gridDist.y));
+    float lineGlow = pow(clamp(line, 0.0, 1.0), 1.15);
 
     // Flowing horizontal energy scan band
     float scan = smoothstep(0.0, 0.08, 0.08 - abs(fract(vUv.y * 3.5 + crest * 0.12) - 0.5));
@@ -294,7 +295,11 @@ export function NeonWaveCanvas({
     scene.add(particles);
 
     if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        setFallbackActive(true);
+      }
     }
 
     const pointerTarget = { x: 0, y: 0 };
@@ -433,7 +438,12 @@ export function NeonWaveCanvas({
           pMat.opacity = cur.isDark ? 0.62 : 0.3;
         }
 
-        renderer.render(scene, camera);
+        try {
+          renderer.render(scene, camera);
+        } catch {
+          contextLost = true;
+          setFallbackActive(true);
+        }
       }
 
       if (isSoftwareGl) {

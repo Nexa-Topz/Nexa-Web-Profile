@@ -40,7 +40,10 @@ import {
 import type { PortfolioConfig } from './src/types/portfolio.ts';
 
 const PORT = Number(process.env.PORT || 3000);
-const IS_PROD = process.env.NODE_ENV === 'production';
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const IS_PROD =
+  process.env.NODE_ENV === 'production' ||
+  (fs.existsSync(DIST_DIR) && process.env.npm_lifecycle_event !== 'dev');
 
 function detectImageMime(buffer: Buffer): string | null {
   if (buffer.length < 12) return null;
@@ -389,8 +392,12 @@ async function startServer(): Promise<void> {
     res.send(item.buffer);
   });
 
+  // Return JSON 404 for unknown API routes instead of SPA HTML
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' });
+  });
+
   // Mount Vite middleware in dev, serve dist/ in production
-  const distDir = path.resolve(process.cwd(), 'dist');
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -398,10 +405,10 @@ async function startServer(): Promise<void> {
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir, { index: false }));
+  } else if (fs.existsSync(DIST_DIR)) {
+    app.use(express.static(DIST_DIR, { index: false }));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(path.join(DIST_DIR, 'index.html'));
     });
   }
 

@@ -5,17 +5,65 @@ import type {
   StudioStatus,
 } from '../types/portfolio.ts';
 
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return ct.toLowerCase().includes('application/json');
+}
+
+export function isValidPortfolioConfig(value: unknown): value is PortfolioConfig {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as Record<string, unknown>;
+  const theme = v.theme as Record<string, unknown> | undefined;
+  const colors = theme?.colors as Record<string, unknown> | undefined;
+  return Boolean(
+    v.identity &&
+      typeof v.identity === 'object' &&
+      v.sections &&
+      typeof v.sections === 'object' &&
+      v.motion &&
+      typeof v.motion === 'object' &&
+      theme &&
+      typeof theme === 'object' &&
+      colors &&
+      typeof colors === 'object' &&
+      typeof colors.background === 'string' &&
+      typeof colors.accent === 'string' &&
+      Array.isArray(v.projects) &&
+      Array.isArray(v.skills) &&
+      Array.isArray(v.contactLinks) &&
+      Array.isArray(v.stats),
+  );
+}
+
 async function parseJson<T>(res: Response): Promise<T> {
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!isJsonResponse(res)) {
+    if (!res.ok) {
+      throw new Error(`Request failed (${res.status})`);
+    }
+    throw new Error('Backend API is not connected on this deployment.');
+  }
+  let data: (T & { error?: string }) | null = null;
+  try {
+    data = (await res.json()) as T & { error?: string };
+  } catch {
+    throw new Error(`Invalid server response (${res.status})`);
+  }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new Error(data?.error || `Request failed (${res.status})`);
+  }
+  if (data === null || typeof data !== 'object') {
+    throw new Error('Empty server response.');
   }
   return data;
 }
 
 export async function fetchPortfolio(): Promise<PortfolioConfig> {
   const res = await fetch('/api/portfolio', { cache: 'no-store' });
-  return parseJson<PortfolioConfig>(res);
+  const data = await parseJson<unknown>(res);
+  if (!isValidPortfolioConfig(data)) {
+    throw new Error('Invalid portfolio data.');
+  }
+  return data;
 }
 
 export async function submitContactMessage(payload: {
@@ -33,10 +81,14 @@ export async function submitContactMessage(payload: {
 }
 
 export async function checkSecretPath(segment: string): Promise<boolean> {
-  const res = await fetch(`/api/studio/check-path?segment=${encodeURIComponent(segment)}`);
-  if (!res.ok) return false;
-  const data = (await res.json()) as { matched?: boolean };
-  return Boolean(data.matched);
+  try {
+    const res = await fetch(`/api/studio/check-path?segment=${encodeURIComponent(segment)}`);
+    if (!res.ok || !isJsonResponse(res)) return false;
+    const data = (await res.json()) as { matched?: boolean };
+    return Boolean(data?.matched);
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchStudioStatus(): Promise<Omit<StudioStatus, 'studioPath'>> {
